@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JUBIN'S REAL AI PHONE</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+        body { background: #111; display: flex; justify-content: center; align-items: center; height: 100vh; color: #fff; }
+        .phone { width: 375px; height: 812px; background: #000; border: 12px solid #333; border-radius: 40px; position: relative; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 20px 40px rgba(0,0,0,0.8); }
+        .notch { position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: 150px; height: 25px; background: #000; border-bottom-left-radius: 15px; border-bottom-right-radius: 15px; z-index: 999; }
+        .status-bar { height: 44px; display: flex; justify-content: space-between; align-items: center; padding: 0 25px; font-size: 14px; font-weight: 600; z-index: 990; position: relative; }
+        .screen { flex: 1; display: flex; flex-direction: column; position: relative; width: 100%; height: 100%; }
+        .page { position: absolute; width: 100%; height: 100%; top: 0; left: 0; display: none; flex-direction: column; background: #000; }
+        .page.active { display: flex; }
+
+        /* 잠금 화면 */
+        #lock-screen { display: flex; justify-content: center; align-items: center; }
+        .lock-content { text-align: center; width: 100%; padding: 0 30px; }
+        .lock-title { font-size: 18px; margin-bottom: 30px; font-weight: 400; color: #aaa; }
+        .passcode-dots { display: flex; justify-content: center; gap: 20px; margin-bottom: 50px; }
+        .dot { width: 15px; height: 15px; border: 2px solid #fff; border-radius: 50%; }
+        .dot.filled { background: #fff; }
+        .keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; justify-items: center; }
+        .key { width: 70px; height: 70px; background: #1a1a1a; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 24px; font-weight: 500; cursor: pointer; }
+        .key:active { background: #333; }
+
+        /* 홈 화면 */
+        #home-screen { padding: 20px; display: flex; flex-direction: column; gap: 15px; overflow-y: auto; }
+        .dday-widget { background: rgba(255,255,255,0.05); border-radius: 20px; padding: 20px; text-align: center; margin-top: 30px; border: 1px solid rgba(255,255,255,0.08); }
+        .dday-title { font-size: 14px; color: #ffeb3b; font-weight: bold; margin-bottom: 5px; }
+        .dday-count { font-size: 28px; font-weight: 800; }
+        .schedule-widget { background: rgba(255,255,255,0.03); border-radius: 20px; padding: 15px; border: 1px solid rgba(255,255,255,0.05); position: relative; }
+        .widget-title { font-size: 13px; color: #aaa; font-weight: bold; margin-bottom: 10px; }
+        .reset-btn { position: absolute; top: 12px; right: 15px; background: none; border: none; color: #ff453a; font-size: 11px; cursor: pointer; font-weight: bold; }
+        .timeline { display: flex; flex-direction: column; gap: 8px; }
+        .timeline-item { display: flex; justify-content: space-between; padding: 8px 12px; background: rgba(255,255,255,0.05); border-radius: 10px; font-size: 13px; }
+        .timeline-item.active { background: #ffeb3b; color: #000; font-weight: bold; box-shadow: 0 0 10px rgba(255,235,59,0.5); }
+        .timeline-item.next { border: 1px dashed #ffeb3b; color: #ffeb3b; }
+
+        .app-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; padding: 10px 0; }
+        .app-icon { display: flex; flex-direction: column; align-items: center; cursor: pointer; }
+        .app-img { width: 60px; height: 60px; border-radius: 15px; display: flex; justify-content: center; align-items: center; font-size: 28px; margin-bottom: 5px; }
+        .app-name { font-size: 12px; color: #ccc; }
+        .app-kakao .app-img { background: #FEE500; }
+        .app-bubble .app-img { background: #ff4a8b; font-size: 20px; font-weight: bold; }
+
+        /* 대화창 */
+        .app-header { height: 50px; display: flex; align-items: center; justify-content: space-between; padding: 0 15px; border-bottom: 1px solid #222; background: #111; }
+        .back-btn { font-size: 20px; cursor: pointer; color: #ffeb3b; }
+        .header-title { font-size: 15px; font-weight: bold; }
+        .chat-container { flex: 1; overflow-y: auto; padding: 15px; display: flex; flex-direction: column; gap: 12px; background: #191919; }
+        #bubble-screen .chat-container { background: #222; }
+        .msg { display: flex; flex-direction: column; max-width: 78%; }
+        .msg.left { align-self: flex-start; }
+        .msg.right { align-self: flex-end; align-items: flex-end; }
+        .msg-sender { font-size: 11px; color: #888; margin-bottom: 3px; }
+        .bubble-text { padding: 10px 14px; border-radius: 16px; font-size: 14px; line-height: 1.4; word-break: break-all; }
+        .left .bubble-text { background: #333; color: #fff; border-top-left-radius: 2px; }
+        #bubble-screen .left .bubble-text { background: #fff; color: #000; }
+        .right .bubble-text { background: #FEE500; color: #371D1D; border-top-right-radius: 2px; }
+        #bubble-screen .right .bubble-text { background: #ff4a8b; color: #fff; }
+
+        .input-bar { height: 60px; background: #111; border-top: 1px solid #222; display: flex; align-items: center; padding: 0 10px; gap: 10px; }
+        .input-bar input { flex: 1; height: 38px; background: #222; border: none; border-radius: 19px; padding: 0 15px; color: #fff; font-size: 14px; }
+        .send-btn { width: 45px; height: 35px; background: #ffeb3b; color: #000; border: none; border-radius: 15px; font-weight: bold; font-size: 12px; cursor: pointer; }
+        #bubble-send { background: #ff4a8b; color: #fff; }
+
+        /* 팝업 */
+        .popup-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); display: none; justify-content: center; align-items: center; z-index: 1000; }
+        .popup { background: #2c2c2e; width: 270px; border-radius: 14px; text-align: center; overflow: hidden; }
+        .popup-text { padding: 20px; font-size: 16px; border-bottom: 0.5px solid #444; }
+        .popup-btns { display: flex; }
+        .popup-btn { flex: 1; padding: 12px; font-size: 16px; background: none; border: none; color: #0a84ff; cursor: pointer; }
+        .popup-btn:first-child { border-right: 0.5px solid #444; color: #ff453a; }
+
+        .app-bottom-bar { height: 25px; display: flex; justify-content: center; align-items: flex-end; padding-bottom: 8px; }
+        .home-indicator { width: 140px; height: 5px; background: #fff; border-radius: 3px; }
+        .typing-indicator { display: flex; gap: 4px; padding: 4px 8px; }
+        .typing-indicator span { width: 6px; height: 6px; background: #888; border-radius: 50%; animation: blink 1.4s infinite both; }
+        .typing-indicator span:nth-child(2) { animation-delay: .2s; }
+        .typing-indicator span:nth-child(3) { animation-delay: .4s; }
+        @keyframes blink { 0%, 100% { opacity: .2; } 20% { opacity: 1; } }
+    </style>
+</head>
+<body>
+
+<div class="phone">
+    <div class="notch"></div>
+    <div class="status-bar">
+        <div id="status-time">00:00</div>
+        <div>📶 🔋 <span style="color:#ffeb3b;">100%</span></div>
+    </div>
+
+    <div class="screen">
+        <!-- 잠금화면 -->
+        <div id="lock-screen" class="page active">
+            <div class="lock-content">
+                <div class="lock-title">암호 입력 (콘서트 날짜)</div>
+                <div class="passcode-dots">
+                    <div class="dot" id="dot1"></div><div class="dot" id="dot2"></div><div class="dot" id="dot3"></div><div class="dot" id="dot4"></div>
+                </div>
+                <div class="keypad">
+                    <div class="key" onclick="pressKey(1)">1</div><div class="key" onclick="pressKey(2)">2</div><div class="key" onclick="pressKey(3)">3</div>
+                    <div class="key" onclick="pressKey(4)">4</div><div class="key" onclick="pressKey(5)">5</div><div class="key" onclick="pressKey(6)">6</div>
+                    <div class="key" onclick="pressKey(7)">7</div><div class="key" onclick="pressKey(8)">8</div><div class="key" onclick="pressKey(9)">9</div>
+                    <div class="key" style="background:transparent;"></div><div class="key" onclick="pressKey(0)">0</div><div class="key" style="font-size:14px; color:#aaa;" onclick="clearCode()">지우기</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 홈화면 -->
+        <div id="home-screen" class="page">
+            <div class="dday-widget">
+                <div class="dday-title">🎸 FINALE CONCERT</div>
+                <div class="dday-count">D-110</div>
+            </div>
+            <div class="schedule-widget">
+                <div class="widget-title">📅 다음 날 스케줄 <span id="current-task-status" style="color:#ffeb3b;">설정 대기 중</span></div>
+                <button class="reset-btn" onclick="resetAllData()">초기화</button>
+                <div class="timeline" id="timeline-container"></div>
+            </div>
+            <div class="app-grid">
+                <div class="app-icon app-kakao" onclick="openPage('kakao-screen')">
+                    <div class="app-img">💬</div><div class="app-name">카카오톡</div>
+                </div>
+                <div class="app-icon app-bubble" onclick="openPage('bubble-screen')">
+                    <div class="app-img">bubble</div><div class="app-name">MUSE</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 카카오톡 -->
+        <div id="kakao-screen" class="page">
+            <div class="app-header">
+                <div class="back-btn" onclick="openPage('home-screen')">⟨</div>
+                <div class="header-title">시크 매니저 실장님 (AI)</div>
+                <div style="width:30px;"></div>
+            </div>
+            <div class="chat-container" id="kakao-container"></div>
+            <div class="input-bar">
+                <input type="text" id="kakao-input" placeholder="스케줄 전달..." onkeypress="if(event.keyCode==13) sendKakao()">
+                <button class="send-btn" onclick="sendKakao()">전송</button>
+            </div>
+        </div>
+
+        <!-- 버블 -->
+        <div id="bubble-screen" class="page">
+            <div class="app-header">
+                <div class="back-btn" onclick="openPage('home-screen')">⟨</div>
+                <div class="header-title">나의 뮤즈들 (AI)</div>
+                <div style="width:30px;"></div>
+            </div>
+            <div class="chat-container" id="bubble-container"></div>
+            <div class="input-bar">
+                <input type="text" id="bubble-input" placeholder="실시간 소통..." onkeypress="if(event.keyCode==13) openBubblePopup()">
+                <button class="send-btn" id="bubble-send" onclick="openBubblePopup()">전송</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="popup-overlay" id="bubble-popup">
+        <div class="popup">
+            <div class="popup-text">보내시겠습니까?</div>
+            <div class="popup-btns">
+                <button class="popup-btn" onclick="closeBubblePopup()">취소</button>
+                <button class="popup-btn" style="font-weight:bold;" onclick="sendBubbleConfirmed()">확인</button>
+            </div>
+        </div>
+    </div>
+    <div class="app-bottom-bar" onclick="openPage('home-screen')" style="cursor:pointer;"><div class="home-indicator"></div></div>
+</div>
+
+<script>
+    // ⚠️ 주빈이가 발급받은 진짜 제미나이 키 연동 완료!
+    const API_KEY = "AQ.Ab8RN6KRVLIcInR_UdKlj2OeVmZbaU3Qplcav7zUa-rpigyO0A"; 
+
+    let currentCode = "";
+    const correctCode = "1017";
+    
+    // 로컬 스토리지에서 대화 및 스케줄 영구 로드
+    let scheduleData = JSON.parse(localStorage.getItem("jubin_ai_schedule")) || [];
+    let kakaoHistory = JSON.parse(localStorage.getItem("jubin_ai_kakao")) || [
+        { sender: "매니저 실장님", text: "주빈님, 내일 스케줄을 정해야 합니다. 시간과 할 일을 말씀해 주십시오. 텍스트에서 시간 정보를 자동 추출하여 타임라인에 등록하겠습니다.", dir: "left" }
+    ];
+    let bubbleHistory = JSON.parse(localStorage.getItem("jubin_ai_bubble")) || [
+        { sender: "뮤즈_지키미", text: "울 대세 아티스트 주빈이 등장! 햄찌 오늘 스케줄 가기 전에 한마디만 남겨주라!! 🐹💛", dir: "left" }
+    ];
+
+    function updateClock() {
+        const now = new Date();
+        document.getElementById("status-time").innerText = String(now.getHours()).padStart(2, '0') + ":" + String(now.getMinutes()).padStart(2, '0');
+        checkLiveSchedule(now.getHours(), now.getMinutes());
+    }
+    setInterval(updateClock, 1000);
+
+    window.onload = function() {
+        updateClock();
+        renderTimeline();
+        renderHistory("kakao-container", kakaoHistory);
+        renderHistory("bubble-container", bubbleHistory);
+    };
+
+    function pressKey(num) {
+        if (currentCode.length < 4) {
+            currentCode += num;
+            document.getElementById(`dot${currentCode.length}`).classList.add("filled");
+            if (currentCode.length === 4) {
+                setTimeout(() => {
+                    if (currentCode === correctCode) openPage("home-screen");
+                    else { alert("암호 오류!"); clearCode(); }
+                }, 150);
+            }
+        }
+    }
+    function clearCode() { currentCode = ""; for(let i=1; i<=4; i++) document.getElementById(`dot${i}`).classList.remove("filled"); }
+    function openPage(pageId) { document.querySelectorAll('.page').forEach(p => p.classList.remove('active')); document.getElementById(pageId).classList.add('active'); }
+
+    function renderHistory(containerId, historyArray) {
+        const container = document.getElementById(containerId);
+        container.innerHTML = "";
+        historyArray.forEach(msg => appendMessageDOM(containerId, msg.sender, msg.text, msg.dir));
+        container.scrollTop = container.scrollHeight;
+    }
+
+    // 🧠 구글 제미나이 1.5 플래시 실시간 API 통신 엔진
+    async function callGemini(promptText) {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${API_KEY}`;
+        const response = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ contents: [{ parts: [{ text: promptText }] }] })
+        });
+        const data = await response.json();
+        return data.candidates[0].content.parts[0].text;
+    }
+
+    // 👔 찐 제미나이 AI 매니저 구동 + 스토리지 보존
+    async function sendKakao() {
+        const input = document.getElementById("kakao-input");
+        const text = input.value.trim();
+        if(!text) return;
+
+        appendMessage("kakao-container", "주빈", text, "right", kakaoHistory, "jubin_ai_kakao");
+        input.value = "";
+        const loadingId = appendLoadingMessage("kakao-container", "실장님 타이핑 중...");
+
+        try {
+            const systemPrompt = `
+                너는 아티스트 '유주빈'의 시크하고 비즈니스적인 츤데레 매니저 실장님이야. 말끝마다 "~하십시오", "~했습니다" 체를 사용해.
+                주빈이가 보낸 톡: "${text}"
+                
+                [수행 미션]:
+                1. 말투는 매우 시크하지만 은근히 아티스트를 걱정하는 츤데레 톤을 유지할 것.
+                2. 만약 주빈이가 문장에 내일 일정(예: 몇 시에 뭐한다)을 포함해 말했다면, 마지막 줄에 반드시 대괄호를 열고 다음과 같은 데이터 포맷 형식으로 일정을 요약해서 한 줄만 추가해 줘. (시간 정보가 없으면 생략 가능)
+                   형식: [DATA] 시간|할일, 시간|할일 (예시: [DATA] 07:00|기상 알람, 12:00|엑디즈 합주)
+            `;
+
+            const aiResponse = await callGemini(systemPrompt);
+            document.getElementById(loadingId).remove();
+
+            let cleanResponse = aiResponse;
+            if(aiResponse.includes("[DATA]")) {
+                const parts = aiResponse.split("[DATA]");
+                cleanResponse = parts[0].trim();
+                parseSchedule(parts[1].trim());
+            }
+
+            appendMessage("kakao-container", "매니저 실장님", cleanResponse, "left", kakaoHistory, "jubin_ai_kakao");
+        } catch (e) {
+            document.getElementById(loadingId).remove();
+            appendMessage("kakao-container", "매니저 실장님", "인터넷 연결 상태가 불안정합니다. 다시 말씀해 주십시오.", "left", kakaoHistory, "jubin_ai_kakao");
+        }
+    }
+
+    function parseSchedule(dataStr) {
+        const items = dataStr.split(",");
+        items.forEach(item => {
+            const pair = item.split("|");
+            if(pair.length === 2) {
+                const timeStr = pair[0].trim();
+                if (!scheduleData.some(s => s.time === timeStr)) {
+                    scheduleData.push({ time: timeStr, task: pair[1].trim() });
+                }
+            }
+        });
+        scheduleData.sort((a, b) => a.time.localeCompare(b.time));
+        localStorage.setItem("jubin_ai_schedule", JSON.stringify(scheduleData));
+        renderTimeline();
+    }
+
+    function renderTimeline() {
+        const container = document.getElementById("timeline-container");
+        if(scheduleData.length === 0) {
+            container.innerHTML = `<div style="text-align:center; font-size:12px; color:#666; padding:10px 0;">카톡에서 매니저 실장님과 내일 일과를 정해보세요!</div>`;
+            return;
+        }
+        container.innerHTML = "";
+        scheduleData.forEach((skd, index) => {
+            const div = document.createElement("div");
+            div.className = "timeline-item";
+            div.id = `timeline-idx-${index}`;
+            div.innerHTML = `<span>⏰ ${skd.time}</span> <span>${skd.task}</span>`;
+            container.appendChild(div);
+        });
+    }
+
+    let lastNotifiedIndex = -1;
+    function checkLiveSchedule(currHour, currMin) {
+        if(scheduleData.length === 0) return;
+        let activeIndex = -1;
+        const currentTotalMinutes = (currHour * 60) + currMin;
+
+        for(let i = 0; i < scheduleData.length; i++) {
+            const timeParts = scheduleData[i].time.split(":");
+            const taskMinutes = (parseInt(timeParts[0]) * 60) + parseInt(timeParts[1]);
+            if(currentTotalMinutes >= taskMinutes) activeIndex = i;
+        }
+
+        scheduleData.forEach((_, i) => {
+            const el = document.getElementById(`timeline-idx-${i}`);
+            if(!el) return;
+            el.className = "timeline-item";
+            if(i === activeIndex) {
+                el.classList.add("active");
+                document.getElementById("current-task-status").innerText = `진행중: ${scheduleData[i].task}`;
+            } else if(i === activeIndex + 1) { el.classList.add("next"); }
+        });
+
+        if(activeIndex !== -1 && activeIndex !== lastNotifiedIndex) {
+            lastNotifiedIndex = activeIndex;
+            const currentTask = scheduleData[activeIndex].task;
+            const nextTask = scheduleData[activeIndex + 1] ? scheduleData[activeIndex + 1].task : "오늘 일정 마감";
+            const nextTime = scheduleData[activeIndex + 1] ? scheduleData[activeIndex + 1].time : "";
+            setTimeout(() => {
+                appendMessage("kakao-container", "매니저 실장님", `🚨 [실시간 브리핑] 주빈님, 지금 '${currentTask}' 스케줄 시간입니다. 종료 후 다음 일과는 [⏰ ${nextTime} - ${nextTask}] 이니 까먹지 마십시오.`, "left", kakaoHistory, "jubin_ai_kakao");
+            }, 500);
+        }
+    }
+
+    // 🤖 찐 제미나이 AI 버블 소통팬 fandom 구동 + 스토리지 보존
+    let pendingBubbleText = "";
+    function openBubblePopup() { const input = document.getElementById("bubble-input"); if(!input.value.trim()) return; pendingBubbleText = input.value.trim(); document.getElementById("bubble-popup").style.display = "flex"; }
+    function closeBubblePopup() { document.getElementById("bubble-popup").style.display = "none"; pendingBubbleText = ""; }
+
+    async function sendBubbleConfirmed() {
+        document.getElementById("bubble-popup").style.display = "none";
+        const userMsg = pendingBubbleText;
+        appendMessage("bubble-container", "주빈", userMsg, "right", bubbleHistory, "jubin_ai_bubble");
+        document.getElementById("bubble-input").value = "";
+        pendingBubbleText = "";
+        const loadingId = appendLoadingMessage("bubble-container", "뮤즈들 답장 장전 중...");
+
+        try {
+            const systemPrompt = `
+                너는 아티스트 '유주빈'의 열성적인 주접 아이돌 팬덤(팬덤명: 뮤즈)이야. 주빈이가 보낸 메시지: "${userMsg}"
+                4명의 다른 팬들이 각자 한 줄씩 주접 댓글을 다는 것처럼 답변해 줘. 줄 바꿈으로 구분해 줘.
+                형식:
+                뮤즈: 내용
+                햄찌러버: 내용
+                사랑아주빈해: 내용
+                피카츄: 내용
+                말투: 극강의 하이텐션, 주접, 'ㅋㅋㅋㅋ' 남발, 하트(💛)와 번개(⚡) 대량 사용, '울 햄찌' 필수 사용. 진짜 팬들이 실시간으로 주접떠는 것처럼 다채롭게 새로운 대답을 창작해 줘.
+            `;
+
+            const aiResponse = await callGemini(systemPrompt);
+            document.getElementById(loadingId).remove();
+
+            const lines = aiResponse.split('\n').filter(l => l.trim() && l.includes(':'));
+            lines.forEach((line, index) => {
+                setTimeout(() => {
+                    const parts = line.split(':');
+                    const sender = parts[0].trim();
+                    const text = parts.slice(1).join(':').trim();
+                    appendMessage("bubble-container", sender, text, "left", bubbleHistory, "jubin_ai_bubble");
+                }, (index + 1) * 400);
+            });
+        } catch (e) {
+            document.getElementById(loadingId).remove();
+            appendMessage("bubble-container", "시스템 알림", "팬들이 기절해서 잠시 대화가 어렵습니다. 😭", "left", bubbleHistory, "jubin_ai_bubble");
+        }
+    }
+
+    function appendMessage(containerId, sender, text, direction, historyArr, storageKey) {
+        historyArr.push({ sender: sender, text: text, dir: direction });
+        localStorage.setItem(storageKey, JSON.stringify(historyArr));
+        appendMessageDOM(containerId, sender, text, direction);
+    }
+
+    function appendMessageDOM(containerId, sender, text, direction) {
+        const container = document.getElementById(containerId);
+        const msgDiv = document.createElement("div");
+        msgDiv.className = `msg ${direction}`;
+        if(direction === "left") {
+            const sDiv = document.createElement("div"); sDiv.className = "msg-sender"; sDiv.innerText = sender; msgDiv.appendChild(sDiv);
+        }
+        const bDiv = document.createElement("div"); bDiv.className = "bubble-text"; bDiv.innerText = text; msgDiv.appendChild(bDiv);
+        container.appendChild(msgDiv); container.scrollTop = container.scrollHeight;
+    }
+
+    function appendLoadingMessage(containerId, text) {
+        const container = document.getElementById(containerId);
+        const id = "loading-" + Date.now();
+        const msgDiv = document.createElement("div"); msgDiv.className = "msg left"; msgDiv.id = id;
+        const sDiv = document.createElement("div"); sDiv.className = "msg-sender"; sDiv.innerText = text; msgDiv.appendChild(sDiv);
+        const bDiv = document.createElement("div"); bDiv.className = "bubble-text"; bDiv.style.background = "#333";
+        bDiv.innerHTML = '<div class="typing-indicator"><span></span><span></span><span></span></div>';
+        msgDiv.appendChild(bDiv); container.appendChild(msgDiv); container.scrollTop = container.scrollHeight;
+        return id;
+    }
+
+    function resetAllData() {
+        if(confirm("스케줄과 모든 대화 기록을 완전히 초기화하고 처음부터 다시 시작할까요?")) {
+            localStorage.clear();
+            location.reload();
+        }
+    }
+</script>
+</body>
+</html>
